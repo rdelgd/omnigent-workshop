@@ -63,9 +63,16 @@ export default function App() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4 lg:px-8">
-          <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
-            <CarFront className="size-5 text-primary" aria-hidden="true" />
-            Parc Watch<span className="text-primary">.</span>
+          <span className="flex items-start gap-2">
+            <CarFront className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="flex flex-col leading-tight">
+              <span className="text-base font-semibold tracking-tight">
+                Parc Watch<span className="text-primary">.</span>
+              </span>
+              <span className="text-xs text-muted-foreground">
+                “Parc” = every vehicle you have on the road
+              </span>
+            </span>
           </span>
 
           <div className="ml-auto flex items-center gap-3">
