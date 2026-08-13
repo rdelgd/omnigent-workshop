@@ -27,6 +27,7 @@ targets:
     default: true
     workspace:
       host: https://apj-aws-lab-02.cloud.databricks.com
+      profile: DEFAULT
 
     variables:
       sql_warehouse_id: 33fd07159711dafd
