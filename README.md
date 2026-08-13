@@ -4,9 +4,10 @@ Who to contact next across a 250,000-vehicle Toyota & Lexus parc: open safety
 recalls, overdue services, and batteries losing capacity — each as a worklist
 you can sort and work down.
 
-Reads `servco_02.parc_watch.vehicle360` (one row per VIN).
+Reads `servco_02.parc_watch.vehicle360` — a deep clone of
+`workshop_demo.automotive_mobility.vehicle360`, one row per VIN.
 
-- **Live app:** _added after first deploy_
+- **Live app:** https://vehicle-priority-7474651940795633.aws.databricksapps.com
 - **Stack:** Databricks AppKit (TypeScript + React), analytics plugin over a SQL warehouse
 
 ## Develop
