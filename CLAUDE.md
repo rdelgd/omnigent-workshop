@@ -1,5 +1,16 @@
 # Project memory — Databricks Workshop
 
+## Reffy is set up in this project
+
+`reffy init` manages its instruction blocks in `AGENTS.md` only, so Claude does
+not see them from this file. For the Reffy ideation/planning workflow, read the
+`REFFY:START` and `REFFYSPEC:START` blocks in `AGENTS.md`, then
+`.reffy/AGENTS.md` and `.reffy/reffyspec/AGENTS.md`. Project context lives in
+`.reffy/reffyspec/project.md`; skills in `.reffy/skills/` (`reffy skill list`).
+
+This is a pointer, not a copy — do not duplicate those blocks here, or the next
+`reffy init` will refresh one and leave the other stale.
+
 <!-- workshop-project-memory -->
 
 This file is committed to the repo so the rule below travels with the project
