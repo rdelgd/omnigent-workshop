@@ -188,37 +188,35 @@ export default function App() {
                 </TabsList>
 
                 <TabsContent value="recalls" className="mt-6 space-y-6">
-                  <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-                    <Worklist
-                      title="Call these owners first"
-                      read={`${num.format(
-                        summary.recall_vehicles,
-                      )} vehicles are carrying at least one unfixed safety recall. The list starts with the cars carrying the most, and among those, the ones nobody has seen for longest.`}
-                      queryKey="recall_worklist"
-                      params={params}
-                    />
-                    <Card>
-                      <CardHeader>
-                        <CardTitle className="text-lg">Where the recalls sit</CardTitle>
-                        <CardDescription>
-                          Vehicles with an open recall, by model. The top few models are where a
-                          single campaign clears the most cars.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <BarChart
-                          queryKey="recalls_by_model"
-                          parameters={params}
-                          xKey="model"
-                          yKey="vehicles"
-                          orientation="horizontal"
-                          height={380}
-                          colorPalette="categorical"
-                          ariaLabel="Number of vehicles with at least one open recall, by model"
-                        />
-                      </CardContent>
-                    </Card>
-                  </div>
+                  <Worklist
+                    title="Call these owners first"
+                    read={`${num.format(
+                      summary.recall_vehicles,
+                    )} vehicles are carrying at least one unfixed safety recall. The list starts with the cars carrying the most, and among those, the ones nobody has seen for longest.`}
+                    queryKey="recall_worklist"
+                    params={params}
+                  />
+                  <Card className="block">
+                    <CardHeader>
+                      <CardTitle className="text-lg">Where the recalls sit</CardTitle>
+                      <CardDescription className="max-w-prose leading-relaxed">
+                        Vehicles with an open recall, by model. The top few models are where a
+                        single campaign clears the most cars.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <BarChart
+                        queryKey="recalls_by_model"
+                        parameters={params}
+                        xKey="model"
+                        yKey="vehicles"
+                        orientation="horizontal"
+                        height={420}
+                        colorPalette="categorical"
+                        ariaLabel="Number of vehicles with at least one open recall, by model"
+                      />
+                    </CardContent>
+                  </Card>
                 </TabsContent>
 
                 <TabsContent value="service" className="mt-6">
