@@ -15,5 +15,5 @@ SELECT
     END
   )                                                               AS needs_attention,
   max(last_service_date)                                          AS data_through
-FROM workshop_demo.automotive_mobility.vehicle360
+FROM servco_02.parc_watch.vehicle360
 WHERE (:make = 'All' OR make = :make)

@@ -11,7 +11,7 @@ SELECT
                                                   AS days_since_service,
   last_known_odometer_km                          AS odometer_km,
   current_customer_id                             AS customer
-FROM workshop_demo.automotive_mobility.vehicle360
+FROM servco_02.parc_watch.vehicle360
 WHERE open_recall_count > 0
   AND (:make = 'All' OR make = :make)
 ORDER BY open_recall_count DESC, days_since_last_service DESC NULLS FIRST

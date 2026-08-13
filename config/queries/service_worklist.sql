@@ -13,7 +13,7 @@ SELECT
   coalesce(top_failing_system, '—')               AS watch_area,
   current_tenure_type                             AS held_as,
   current_customer_id                             AS customer
-FROM workshop_demo.automotive_mobility.vehicle360
+FROM servco_02.parc_watch.vehicle360
 WHERE service_due
   AND (:make = 'All' OR make = :make)
 ORDER BY days_since_last_service DESC NULLS FIRST, lifetime_service_spend DESC

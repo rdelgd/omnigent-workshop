@@ -33,7 +33,7 @@ import {
   Wrench,
 } from 'lucide-react';
 
-const SOURCE_TABLE = 'workshop_demo.automotive_mobility.vehicle360';
+const SOURCE_TABLE = 'servco_02.parc_watch.vehicle360';
 const MARQUES = ['All', 'Toyota', 'Lexus'] as const;
 type Marque = (typeof MARQUES)[number];
 
