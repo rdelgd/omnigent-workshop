@@ -46,24 +46,26 @@ import type {
   GenieChatStatus,
   GenieMessageItem,
   GenieStatementResponse,
+  QueryRegistry,
 } from '@databricks/appkit-ui/react';
 import {
   AlertTriangle,
+  ArrowLeft,
   BatteryWarning,
+  BookOpen,
   CarFront,
   History,
   RotateCcw,
+  Search,
   ShieldAlert,
   Sparkles,
   Wrench,
   X,
 } from 'lucide-react';
-
-const SOURCE_TABLE = 'servco_02.parc_watch.vehicle360';
-const MARQUES = ['All', 'Toyota', 'Lexus'] as const;
-type Marque = (typeof MARQUES)[number];
-
-type Lane = 'recalls' | 'service' | 'battery';
+import { CommandPalette } from './CommandPalette';
+import { DocsPage } from './DocsPage';
+import { MARQUES, MOD_KEY, SOURCE_TABLE, scrollToId } from './types';
+import type { GuideAction, Lane, Marque, PendingQuestion, Route } from './types';
 
 const num = new Intl.NumberFormat('en-US');
 const pct = (part: number, whole: number) =>
@@ -77,19 +79,144 @@ function longDate(value: string | null | undefined) {
     : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** `#docs` / `#docs/glossary` — the hash is the only source of truth for the view. */
+function readRoute(): Route {
+  const raw = window.location.hash.replace(/^#/, '');
+  if (!raw.startsWith('docs')) return { view: 'parc', topic: null };
+  const topic = raw.slice('docs'.length).replace(/^\//, '');
+  return { view: 'docs', topic: topic || null };
+}
+
 export default function App() {
   const [marque, setMarque] = useState<Marque>('All');
   const [lane, setLane] = useState<Lane>('recalls');
+  const [route, setRoute] = useState<Route>(readRoute);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pending, setPending] = useState<PendingQuestion | null>(null);
+
+  // Bumped by every navigation, including one that lands on the page you are
+  // already on, so the scroll effect below fires either way.
+  const [navTick, setNavTick] = useState(0);
+  const pendingScroll = useRef<string | null>(null);
+  const askNonce = useRef(0);
 
   const params = useMemo(() => ({ make: sql.string(marque) }), [marque]);
   const { data, loading, error } = useAnalyticsQuery('parc_summary', params);
   const summary = data?.[0];
 
+  const navigate = useCallback((next: Route, scrollTo?: string) => {
+    pendingScroll.current = scrollTo ?? null;
+    const hash = next.view === 'docs' ? `#docs${next.topic ? `/${next.topic}` : ''}` : '';
+    window.history.pushState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.search}${hash}`,
+    );
+    setRoute(next);
+    setNavTick((tick) => tick + 1);
+  }, []);
+
+  // Back and forward buttons put the hash back; follow it.
+  useEffect(() => {
+    const sync = () => {
+      setRoute(readRoute());
+      setNavTick((tick) => tick + 1);
+    };
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    const target =
+      pendingScroll.current ?? (route.view === 'docs' && route.topic ? `topic-${route.topic}` : null);
+    pendingScroll.current = null;
+
+    if (target) scrollToId(target);
+    else window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [navTick, route]);
+
+  const runAction = useCallback(
+    (action: GuideAction) => {
+      switch (action.kind) {
+        case 'marque':
+          setMarque(action.marque);
+          navigate({ view: 'parc', topic: null }, 'headline-panel');
+          break;
+        case 'lane':
+          setLane(action.lane);
+          navigate({ view: 'parc', topic: null }, 'worklists');
+          break;
+        case 'ask':
+          askNonce.current += 1;
+          setPending({ text: action.question, nonce: askNonce.current });
+          navigate({ view: 'parc', topic: null }, 'ask-heading');
+          break;
+        case 'focus':
+          navigate(
+            { view: 'parc', topic: null },
+            action.target === 'ask'
+              ? 'ask-heading'
+              : action.target === 'worklists'
+                ? 'worklists'
+                : 'headline-panel',
+          );
+          break;
+        case 'view':
+          navigate({ view: action.view, topic: null });
+          break;
+        case 'topic':
+          navigate({ view: 'docs', topic: action.topic });
+          break;
+      }
+    },
+    [navigate],
+  );
+
+  // ⌘K from anywhere; ? for the guide, but never while someone is typing.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable ||
+          target.getAttribute('role') === 'combobox');
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === '?') {
+        event.preventDefault();
+        navigate({ view: 'docs', topic: null });
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
+
+  const onDocs = route.view === 'docs';
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onRun={runAction} />
+
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4 lg:px-8">
-          <span className="flex items-start gap-2">
+          <button
+            type="button"
+            onClick={() => runAction({ kind: 'view', view: 'parc' })}
+            className="flex items-start gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <CarFront className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
             <span className="flex flex-col leading-tight">
               <span className="text-base font-semibold tracking-tight">
@@ -99,32 +226,125 @@ export default function App() {
                 “Parc” = every vehicle you have on the road
               </span>
             </span>
-          </span>
+          </button>
 
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-xs font-medium uppercase tracking-wide text-muted-foreground sm:inline">
-              Marque
-            </span>
-            <ToggleGroup
-              type="single"
-              value={marque}
-              onValueChange={(value) => value && setMarque(value as Marque)}
-              variant="outline"
-              size="sm"
-              aria-label="Filter by marque"
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {!onDocs && (
+              <>
+                <span className="hidden text-xs font-medium uppercase tracking-wide text-muted-foreground lg:inline">
+                  Marque
+                </span>
+                <ToggleGroup
+                  type="single"
+                  value={marque}
+                  onValueChange={(value) => value && setMarque(value as Marque)}
+                  variant="outline"
+                  size="sm"
+                  aria-label="Filter by marque"
+                >
+                  {MARQUES.map((option) => (
+                    <ToggleGroupItem key={option} value={option} aria-label={`Show ${option}`}>
+                      {option}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+
+                <Separator orientation="vertical" className="hidden !h-6 sm:block" />
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-keyshortcuts={`${MOD_KEY}+K`}
+              className={[
+                'flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5',
+                'text-sm text-muted-foreground transition-colors hover:border-primary/40',
+                'hover:text-foreground focus-visible:outline-none focus-visible:ring-2',
+                'focus-visible:ring-ring motion-reduce:transition-none sm:px-3',
+              ].join(' ')}
             >
-              {MARQUES.map((option) => (
-                <ToggleGroupItem key={option} value={option} aria-label={`Show ${option}`}>
-                  {option}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+              <Search className="size-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Search</span>
+              <span className="hidden shrink-0 gap-0.5 sm:flex" aria-hidden="true">
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[0.7rem] font-medium">
+                  {MOD_KEY}
+                </kbd>
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[0.7rem] font-medium">
+                  K
+                </kbd>
+              </span>
+              <span className="sr-only sm:hidden">Search everything this app can do</span>
+            </button>
+
+            <Button
+              variant={onDocs ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() =>
+                runAction(onDocs ? { kind: 'view', view: 'parc' } : { kind: 'view', view: 'docs' })
+              }
+            >
+              {onDocs ? (
+                <>
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  Back to the parc
+                </>
+              ) : (
+                <>
+                  <BookOpen className="size-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Guide</span>
+                </>
+              )}
+            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-10 px-6 py-10 lg:px-8">
-        <section aria-labelledby="headline">
+      {onDocs ? (
+        <DocsPage onRun={runAction} onOpenPalette={() => setPaletteOpen(true)} />
+      ) : (
+        <ParcPage
+          marque={marque}
+          lane={lane}
+          setLane={setLane}
+          params={params}
+          summary={summary}
+          loading={loading}
+          error={error}
+          pending={pending}
+          onOpenGuide={(topic) => navigate({ view: 'docs', topic: topic ?? null })}
+        />
+      )}
+    </div>
+  );
+}
+
+type Summary = QueryRegistry['parc_summary']['result'][number];
+
+function ParcPage({
+  marque,
+  lane,
+  setLane,
+  params,
+  summary,
+  loading,
+  error,
+  pending,
+  onOpenGuide,
+}: {
+  marque: Marque;
+  lane: Lane;
+  setLane: (lane: Lane) => void;
+  params: { make: ReturnType<typeof sql.string> };
+  summary: Summary | undefined;
+  loading: boolean;
+  error: string | null;
+  pending: PendingQuestion | null;
+  onOpenGuide: (topic?: string) => void;
+}) {
+  return (
+    <main className="mx-auto max-w-7xl space-y-10 px-6 py-10 lg:px-8">
+        <section aria-labelledby="headline" id="headline-panel" className="scroll-mt-28">
           <h1 id="headline" className="sr-only">
             Vehicles needing attention
           </h1>
@@ -137,7 +357,14 @@ export default function App() {
               <AlertTitle>We couldn’t reach the vehicle records</AlertTitle>
               <AlertDescription>
                 Nothing is lost — this is usually a warehouse waking up. Give it a moment and
-                reload the page.
+                reload the page.{' '}
+                <button
+                  type="button"
+                  onClick={() => onOpenGuide('trouble')}
+                  className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  What else could this be?
+                </button>
               </AlertDescription>
             </Alert>
           )}
@@ -212,7 +439,7 @@ export default function App() {
               </div>
             </section>
 
-            <section aria-label="Contact lists">
+            <section aria-label="Contact lists" id="worklists" className="scroll-mt-28">
               <Tabs value={lane} onValueChange={(value) => setLane(value as Lane)}>
                 <TabsList>
                   <TabsTrigger value="recalls">Recalls</TabsTrigger>
@@ -276,16 +503,25 @@ export default function App() {
               </Tabs>
             </section>
 
-            <AskTheParc />
+            <AskTheParc pending={pending} onOpenGuide={onOpenGuide} />
           </>
         )}
 
-        <footer className="border-t border-border pt-6 text-xs text-muted-foreground">
-          Source: <code className="font-mono">{SOURCE_TABLE}</code> · one row per vehicle · lists
-          show the top 200 by urgency · records through {longDate(summary?.data_through)}
+        <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-border pt-6 text-xs text-muted-foreground">
+          <span>
+            Source: <code className="font-mono">{SOURCE_TABLE}</code> · one row per vehicle · lists
+            show the top 200 by urgency · records through {longDate(summary?.data_through)}
+          </span>
+          <button
+            type="button"
+            onClick={() => onOpenGuide()}
+            className="flex items-center gap-1.5 rounded-md font-medium text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <BookOpen className="size-3.5" aria-hidden="true" />
+            How to read this page
+          </button>
         </footer>
       </main>
-    </div>
   );
 }
 
@@ -349,7 +585,13 @@ function timeAgo(at: number): string {
   return days === 1 ? 'yesterday' : `${days}d ago`;
 }
 
-function AskTheParc() {
+function AskTheParc({
+  pending,
+  onOpenGuide,
+}: {
+  pending: PendingQuestion | null;
+  onOpenGuide: (topic?: string) => void;
+}) {
   const [pastChats, setPastChats] = useState<PastChat[]>(readPastChats);
   // Remounting the chat is what reopens a conversation, so every switch bumps this.
   const [instance, setInstance] = useState(0);
@@ -397,6 +639,8 @@ function AskTheParc() {
       key={instance}
       resumed={resumed}
       pastChats={pastChats}
+      pending={pending}
+      onOpenGuide={onOpenGuide}
       onRemember={remember}
       onOpenPastChat={openPastChat}
       onStartFresh={startFresh}
@@ -409,6 +653,8 @@ function AskTheParc() {
 function ParcChat({
   resumed,
   pastChats,
+  pending,
+  onOpenGuide,
   onRemember,
   onOpenPastChat,
   onStartFresh,
@@ -417,6 +663,8 @@ function ParcChat({
 }: {
   resumed: boolean;
   pastChats: PastChat[];
+  pending: PendingQuestion | null;
+  onOpenGuide: (topic?: string) => void;
   onRemember: (id: string, title: string, questions: number) => void;
   onOpenPastChat: (id: string) => void;
   onStartFresh: () => void;
@@ -440,6 +688,15 @@ function ParcChat({
     if (!conversationId || !firstQuestion) return;
     onRemember(conversationId, firstQuestion, questionCount);
   }, [conversationId, firstQuestion, questionCount, onRemember]);
+
+  // A question fired from the search box arrives as a prop. The nonce is what
+  // makes asking the same one twice work; the ref stops a re-render re-sending it.
+  const askedNonce = useRef(0);
+  useEffect(() => {
+    if (!pending || pending.nonce === askedNonce.current) return;
+    askedNonce.current = pending.nonce;
+    sendMessage(pending.text);
+  }, [pending, sendMessage]);
 
   return (
     <section aria-labelledby="ask-heading" className="space-y-5">
@@ -605,8 +862,16 @@ function ParcChat({
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Answers are generated from the same vehicle records as the lists above. Battery figures
-        cover plug-in and electric vehicles only — those are the ones with a health reading.
-        Check the query behind an answer before acting on it.
+        cover plug-in and electric vehicles only — those are the ones with a health reading. Check
+        the query behind an answer before acting on it, and see{' '}
+        <button
+          type="button"
+          onClick={() => onOpenGuide('glossary')}
+          className="font-medium text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          what the numbers mean
+        </button>{' '}
+        if one surprises you.
       </p>
     </section>
   );
