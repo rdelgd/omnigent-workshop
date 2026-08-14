@@ -104,12 +104,19 @@ Column semantics that matter when writing queries against `vehicle360`:
 - `service_due` — boolean. `last_service_date IS NULL` means *never serviced*,
   which is worse than merely overdue, so those sort to the top via
   `ORDER BY days_since_last_service DESC NULLS FIRST`.
-- `battery_soh_pct` — state of health, % of original capacity. **NULL for
-  non-electrified vehicles**, so "battery at risk" must be measured against the
-  count of rows where it is non-null, never against the whole parc.
+- `battery_soh_pct` — state of health, % of original capacity. **NULL unless
+  `powertrain` is `phev` or `bev`** — it is null for `ice` *and* for conventional
+  `hybrid`, so "electrified" is the wrong word for the denominator. Only 19,326
+  of 250,000 rows have a value. Any battery share must be measured against the
+  non-null rows, never against the whole parc.
+- `avg_state_of_charge_pct` — how full the battery typically is in daily use. A
+  customer habit, **not** a health measure. Never substitute it for
+  `battery_soh_pct`.
 - `top_failing_system` — the subsystem most often repaired; shown as a "watch
   area" hint, frequently null.
-- `held_as` — how the customer holds the vehicle (owned / leased / financed).
+- `current_tenure_type` — how the customer holds the vehicle. Values are
+  `owned`, `leased`, `subscription` (there is no `financed`).
+- `make` is `Toyota` or `Lexus`; `powertrain` is `ice`, `hybrid`, `phev`, `bev`.
 
 Two known data quirks, deliberately not hidden:
 
@@ -143,6 +150,36 @@ Two known data quirks, deliberately not hidden:
   start exceeds the foreground command timeout — background it and poll
   `compute_status.state` for `ACTIVE` and the newest deployment for `SUCCEEDED`.
   A timeout is not a failure.
+- **Genie space, created non-interactively** — none of this is documented, so it
+  was established by probing the API. `databricks genie create-space
+  WAREHOUSE_ID SERIALIZED_SPACE` (or `--json`) where `serialized_space` is a
+  **JSON string** of an export proto. The only shape it accepts:
+  ```json
+  {
+    "version": 2,
+    "data_sources": {"tables": [{"identifier": "cat.sch.tbl",
+                                 "description": ["..."]}]},
+    "instructions": {"text_instructions": [{"content": ["line", "line"]}]}
+  }
+  ```
+  Traps: `version` must be 1 or 2 (0 or absent fails); the table key is
+  `identifier`, not `full_name`/`name`/`table_name`; `description` and `content`
+  must be **arrays** of strings, never a bare string; and
+  **`text_instructions` accepts at most ONE item**, so all guidance goes into a
+  single entry's `content` array. There is no field for sample questions — the
+  starter chips in the UI are ours, hardcoded in `App.tsx`.
+  Delete with `databricks genie trash-space <id>`; list with `list-spaces`.
+- **The app resource for a Genie space is `genie_space` with `name` +
+  `space_id`** — not `id`. Getting that wrong makes `databricks apps deploy`
+  print a bare `400 BAD_REQUEST` with an empty message while still reporting the
+  deployment as SUCCEEDED, and the resource silently does not appear on the app.
+  Always confirm with `databricks bundle validate` (it warns about the unknown
+  field) and check `databricks apps get ... -o json` lists both resources.
+- The **attendee's `me` token has no `genie` OAuth scope**, so
+  `databricks-me genie ...` fails with "Provided OAuth token does not have
+  required scopes: genie". This is a token-scope limit, not a permissions one —
+  granting them `CAN_MANAGE` does not fix the CLI, but they can open the space
+  in the browser UI, where their login carries full scopes.
 - This workspace is **deleted when the workshop ends**. The Workspace sync is
   not a backup; keeping the project means pushing to an owned git remote or
   downloading the files.
@@ -151,6 +188,10 @@ Two known data quirks, deliberately not hidden:
 
 - **Databricks SQL warehouse** `33fd07159711dafd` — every read; a cold warehouse
   is the usual cause of a slow first paint or the error state appearing.
+- **Genie space** `01f1977486181572aee0093121896869` ("Parc Watch - ask about the
+  parc") — backs the natural-language question box, registered with the AppKit
+  `genie` plugin under the alias `parc`. Created entirely from the CLI; see the
+  Genie notes below before editing it.
 - **Unity Catalog** — `servco_02.parc_watch.vehicle360` (live source) cloned from
   `workshop_demo.automotive_mobility.vehicle360` (upstream, read-only).
 - **Databricks Apps** — hosting, at the URL above.
