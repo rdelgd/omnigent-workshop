@@ -110,6 +110,16 @@
   border-color: var(--deep-border);
 }
 
+/* An inset control sitting on a deep panel — the guide's search affordance. */
+.deep-inset {
+  background: color-mix(in oklab, var(--deep-foreground) 7%, transparent);
+  border-color: var(--deep-border);
+}
+
+.deep-inset:hover {
+  background: color-mix(in oklab, var(--deep-foreground) 14%, transparent);
+}
+
 /* Numbers arrive rather than blink in. */
 @keyframes rise-in {
   from {

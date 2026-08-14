@@ -3,7 +3,7 @@ import { Button, Separator } from '@databricks/appkit-ui/react';
 import { ArrowRight, ArrowUpRight, Search } from 'lucide-react';
 import { GUIDE, ENTRY_ICONS } from './guide';
 import type { GuideEntry } from './guide';
-import { MOD_KEY, scrollToId } from './types';
+import { MOD_KEY } from './types';
 import type { GuideAction } from './types';
 
 export function DocsPage({
@@ -20,23 +20,28 @@ export function DocsPage({
       <DocsHero onOpenPalette={onOpenPalette} />
 
       <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
-        <TopicNav active={active} />
+        <TopicNav active={active} onRun={onRun} />
 
         <div className="min-w-0 space-y-20 lg:space-y-24">
           {GUIDE.map((topic) => (
             <section key={topic.id} id={`topic-${topic.id}`} className="scroll-mt-28">
               <div className="flex items-center gap-3">
-                <topic.icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  {topic.tagline}
-                </p>
+                <span
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10"
+                  aria-hidden="true"
+                >
+                  <topic.icon className="size-[1.15rem] text-primary" />
+                </span>
+                <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">{topic.title}</h2>
               </div>
 
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-                {topic.title}
-              </h2>
+              {/* The tagline is a sentence, so it reads as a standfirst under the
+                  heading rather than as an all-caps label above it. */}
+              <p className="mt-5 max-w-prose text-lg leading-relaxed text-foreground">
+                {topic.tagline}
+              </p>
 
-              <div className="mt-6 max-w-prose space-y-4 text-base leading-relaxed text-muted-foreground [&_strong]:text-foreground">
+              <div className="mt-5 max-w-prose space-y-4 text-base leading-relaxed text-muted-foreground [&_strong]:text-foreground">
                 {topic.summary}
               </div>
 
@@ -94,9 +99,9 @@ function DocsHero({ onOpenPalette }: { onOpenPalette: () => void }) {
         type="button"
         onClick={onOpenPalette}
         className={[
-          'mt-10 flex w-full max-w-lg items-center gap-3 rounded-xl border deep-divider',
-          'bg-white/5 px-5 py-4 text-left transition-colors hover:bg-white/10',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+          'deep-inset mt-10 flex w-full max-w-lg items-center gap-3 rounded-xl border',
+          'px-5 py-4 text-left transition-colors',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--deep-foreground)]',
           'motion-reduce:transition-none',
         ].join(' ')}
       >
@@ -106,7 +111,7 @@ function DocsHero({ onOpenPalette }: { onOpenPalette: () => void }) {
           {[MOD_KEY, 'K'].map((key) => (
             <kbd
               key={key}
-              className="min-w-7 rounded-md border deep-divider bg-white/10 px-2 py-1 text-center font-sans text-xs font-medium"
+              className="deep-inset min-w-7 rounded-md border px-2 py-1 text-center font-sans text-xs font-medium"
             >
               {key}
             </kbd>
@@ -117,7 +122,18 @@ function DocsHero({ onOpenPalette }: { onOpenPalette: () => void }) {
   );
 }
 
-function TopicNav({ active }: { active: string | null }) {
+/**
+ * Contents rail. Clicking goes through `onRun` rather than scrolling directly, so
+ * the URL ends up at `#docs/<topic>` and the section you are reading is a link
+ * you can paste to someone.
+ */
+function TopicNav({
+  active,
+  onRun,
+}: {
+  active: string | null;
+  onRun: (action: GuideAction) => void;
+}) {
   return (
     <nav aria-label="Guide contents" className="lg:sticky lg:top-24 lg:self-start">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -131,7 +147,7 @@ function TopicNav({ active }: { active: string | null }) {
             <li key={topic.id}>
               <button
                 type="button"
-                onClick={() => scrollToId(`topic-${topic.id}`)}
+                onClick={() => onRun({ kind: 'topic', topic: topic.id })}
                 aria-current={current ? 'true' : undefined}
                 className={[
                   '-ml-px flex w-full items-center gap-2 border-l-2 py-2 pl-4 text-left',
