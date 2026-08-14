@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sql } from '@databricks/appkit-ui/js';
 import {
   Alert,
@@ -19,6 +19,10 @@ import {
   EmptyTitle,
   GenieChatInput,
   GenieChatMessageList,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Separator,
   Skeleton,
   Tabs,
   TabsContent,
@@ -33,10 +37,12 @@ import {
   AlertTriangle,
   BatteryWarning,
   CarFront,
+  History,
   RotateCcw,
   ShieldAlert,
   Sparkles,
   Wrench,
+  X,
 } from 'lucide-react';
 
 const SOURCE_TABLE = 'servco_02.parc_watch.vehicle360';
@@ -276,11 +282,150 @@ const STARTER_QUESTIONS = [
   'Which vehicles have never been serviced at all?',
 ];
 
-function AskTheParc() {
-  const { messages, status, error, sendMessage, reset } = useGenieChat({ alias: 'parc' });
+/**
+ * Genie keeps the messages; the browser only keeps the pointers.
+ *
+ * `useGenieChat` reads `?conversationId=` exactly once, on mount, and there is
+ * no exposed way to load a different conversation into a live hook. So the list
+ * below stores conversation ids, and reopening one means setting that param and
+ * remounting the chat — see `AskTheParc`.
+ */
+const CONVERSATION_PARAM = 'conversationId';
+const PAST_CHATS_KEY = 'parc-watch:past-chats:v1';
+const MAX_PAST_CHATS = 12;
 
-  const busy = status === 'streaming' || status === 'loading-history';
-  const started = messages.length > 0;
+type PastChat = { id: string; title: string; questions: number; at: number };
+
+function readPastChats(): PastChat[] {
+  try {
+    const raw = window.localStorage.getItem(PAST_CHATS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.flatMap((entry) => {
+      if (typeof entry !== 'object' || entry === null) return [];
+      const { id, title, at, questions } = entry as Partial<PastChat>;
+      if (typeof id !== 'string' || typeof title !== 'string' || typeof at !== 'number') return [];
+      return [{ id, title, at, questions: typeof questions === 'number' ? questions : 1 }];
+    });
+  } catch {
+    // Unparseable or unavailable storage: start with an empty list rather than
+    // taking the whole question box down with it.
+    return [];
+  }
+}
+
+function setConversationParam(id: string | null) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set(CONVERSATION_PARAM, id);
+  else url.searchParams.delete(CONVERSATION_PARAM);
+  window.history.replaceState({}, '', url.toString());
+}
+
+function timeAgo(at: number): string {
+  const minutes = Math.round((Date.now() - at) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+
+  const days = Math.round(hours / 24);
+  return days === 1 ? 'yesterday' : `${days}d ago`;
+}
+
+function AskTheParc() {
+  const [pastChats, setPastChats] = useState<PastChat[]>(readPastChats);
+  // Remounting the chat is what reopens a conversation, so every switch bumps this.
+  const [instance, setInstance] = useState(0);
+  const [resumed, setResumed] = useState(
+    () => new URLSearchParams(window.location.search).has(CONVERSATION_PARAM),
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PAST_CHATS_KEY, JSON.stringify(pastChats));
+    } catch {
+      // Private browsing or a full quota. The list is a convenience — losing it
+      // must not break asking questions.
+    }
+  }, [pastChats]);
+
+  const remember = useCallback((id: string, title: string, questions: number) => {
+    const at = Date.now();
+    setPastChats((prev) => [
+      { id, title, questions, at },
+      ...prev.filter((chat) => chat.id !== id).slice(0, MAX_PAST_CHATS - 1),
+    ]);
+  }, []);
+
+  const openPastChat = useCallback((id: string) => {
+    setConversationParam(id);
+    setResumed(true);
+    setInstance((n) => n + 1);
+  }, []);
+
+  const startFresh = useCallback(() => {
+    setConversationParam(null);
+    setResumed(false);
+    setInstance((n) => n + 1);
+  }, []);
+
+  const forget = useCallback((id: string) => {
+    setPastChats((prev) => prev.filter((chat) => chat.id !== id));
+  }, []);
+
+  const forgetAll = useCallback(() => setPastChats([]), []);
+
+  return (
+    <ParcChat
+      key={instance}
+      resumed={resumed}
+      pastChats={pastChats}
+      onRemember={remember}
+      onOpenPastChat={openPastChat}
+      onStartFresh={startFresh}
+      onForget={forget}
+      onForgetAll={forgetAll}
+    />
+  );
+}
+
+function ParcChat({
+  resumed,
+  pastChats,
+  onRemember,
+  onOpenPastChat,
+  onStartFresh,
+  onForget,
+  onForgetAll,
+}: {
+  resumed: boolean;
+  pastChats: PastChat[];
+  onRemember: (id: string, title: string, questions: number) => void;
+  onOpenPastChat: (id: string) => void;
+  onStartFresh: () => void;
+  onForget: (id: string) => void;
+  onForgetAll: () => void;
+}) {
+  const { messages, status, error, conversationId, sendMessage } = useGenieChat({ alias: 'parc' });
+
+  const loadingHistory = status === 'loading-history';
+  const busy = status === 'streaming' || loadingHistory;
+  // Treat a reopening conversation as started so the starter chips don't flash
+  // up in the gap before its messages arrive.
+  const started = messages.length > 0 || loadingHistory;
+
+  const firstQuestion = messages.find((message) => message.role === 'user')?.content;
+  const questionCount = messages.filter((message) => message.role === 'user').length;
+
+  // Remember the conversation as soon as it has an id and a question to name it
+  // by, and again as it grows, so the list stays ordered by recent activity.
+  useEffect(() => {
+    if (!conversationId || !firstQuestion) return;
+    onRemember(conversationId, firstQuestion, questionCount);
+  }, [conversationId, firstQuestion, questionCount, onRemember]);
 
   return (
     <section aria-labelledby="ask-heading" className="space-y-5">
@@ -299,17 +444,100 @@ function AskTheParc() {
           </p>
         </div>
 
-        {started && (
-          <Button variant="outline" size="sm" onClick={reset} disabled={busy}>
-            <RotateCcw className="size-4" aria-hidden="true" />
-            Start again
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {pastChats.length > 0 && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm">
+                  <History className="size-4" aria-hidden="true" />
+                  Previous chats
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums">
+                    {pastChats.length}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+
+              <PopoverContent align="end" className="w-[22rem] p-0">
+                <div className="flex items-center justify-between gap-2 px-4 py-3">
+                  <p className="text-sm font-medium">Previous chats</p>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onForgetAll}
+                    className="text-muted-foreground"
+                  >
+                    Clear all
+                  </Button>
+                </div>
+                <Separator />
+
+                <ul className="max-h-[19rem] overflow-y-auto p-2">
+                  {pastChats.map((chat) => (
+                    <li key={chat.id} className="flex items-start gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onOpenPastChat(chat.id)}
+                        className={[
+                          'min-w-0 flex-1 rounded-md px-2 py-2 text-left transition-colors',
+                          'hover:bg-muted focus-visible:outline-none focus-visible:ring-2',
+                          'focus-visible:ring-ring motion-reduce:transition-none',
+                          chat.id === conversationId ? 'bg-muted' : '',
+                        ].join(' ')}
+                      >
+                        <span className="line-clamp-2 text-sm leading-snug">{chat.title}</span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {timeAgo(chat.at)}
+                          {chat.questions > 1 ? ` · ${chat.questions} questions` : ''}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onForget(chat.id)}
+                        aria-label={`Forget “${chat.title}”`}
+                        className={[
+                          'mt-2 rounded-md p-1.5 text-muted-foreground transition-colors',
+                          'hover:bg-muted hover:text-foreground focus-visible:outline-none',
+                          'focus-visible:ring-2 focus-visible:ring-ring',
+                          'motion-reduce:transition-none',
+                        ].join(' ')}
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </PopoverContent>
+            </Popover>
+          )}
+
+          {started && (
+            <Button variant="outline" size="sm" onClick={onStartFresh} disabled={busy}>
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Start again
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card className="overflow-hidden">
         <CardContent className="p-0">
-          {started ? (
+          {resumed && started && (
+            <p className="flex items-center gap-2 border-b border-border bg-muted/40 px-6 py-2.5 text-xs text-muted-foreground">
+              <History className="size-3.5 shrink-0" aria-hidden="true" />
+              Reopened from your previous chats — ask another question to carry it on.
+            </p>
+          )}
+
+          {loadingHistory && messages.length === 0 ? (
+            <div className="h-[30rem] space-y-4 px-6 py-5">
+              <p className="text-sm text-muted-foreground">Reopening your chat…</p>
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-4 w-1/4" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+          ) : started ? (
             <GenieChatMessageList
               messages={messages}
               status={status}
