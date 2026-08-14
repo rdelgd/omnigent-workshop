@@ -13,9 +13,13 @@ resources:
       name: "vehicle-priority"
       description: "A Databricks App powered by AppKit"
       source_code_path: ./
-      # Uncomment to enable on behalf of user API scopes. Available scopes: sql, dashboards.genie, files.files, serving.serving-endpoints
-      # user_api_scopes:
-      #   - sql
+      # The Genie plugin's routes always run as the signed-in user (AppKit calls
+      # asUser(req) on them), so the forwarded user token must carry the Genie
+      # scope — without this, every question fails with
+      # "Provided OAuth token does not have required scopes: genie".
+      user_api_scopes:
+        - dashboards.genie
+        - sql
 
       # The resources which this app has access to.
       resources:
