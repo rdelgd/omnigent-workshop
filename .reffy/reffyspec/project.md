@@ -175,6 +175,25 @@ Two known data quirks, deliberately not hidden:
   deployment as SUCCEEDED, and the resource silently does not appear on the app.
   Always confirm with `databricks bundle validate` (it warns about the unknown
   field) and check `databricks apps get ... -o json` lists both resources.
+- **The Genie plugin always runs as the signed-in user.** `injectRoutes` wraps
+  every Genie route in `this.asUser(req)` — it is hard-coded in AppKit, with no
+  config to run as the app service principal. Consequences: the app must declare
+  `user_api_scopes: [dashboards.genie, sql]` in `databricks.yml`, or every
+  question fails with *"Provided OAuth token does not have required scopes:
+  genie"*; and the **end user**, not just the app SP, needs `CAN_RUN` on the
+  space plus `SELECT` on the underlying table. The app SP's `CAN_RUN` (from the
+  `genie_space` resource) is necessary but not sufficient on its own.
+- **`user_api_scopes` is app configuration, not code**, so
+  `databricks apps deploy` does **not** apply it — it uploads the bundle and
+  restarts, leaving `user_api_scopes: None`. Run `databricks bundle deploy -t
+  default` to push app config, then `databricks apps deploy` for the code, and
+  verify with `databricks apps get ... -o json`. Changing scopes also means
+  existing browser sessions hold a token minted without them: users must
+  re-authenticate before the new scope appears.
+- `databricks apps deploy` **needs the app name when the shell's cwd is not the
+  project** (background commands here sometimes reset cwd), otherwise it prints
+  only its usage text and silently does nothing. Prefer
+  `databricks apps deploy vehicle-priority -t default`.
 - The **attendee's `me` token has no `genie` OAuth scope**, so
   `databricks-me genie ...` fails with "Provided OAuth token does not have
   required scopes: genie". This is a token-scope limit, not a permissions one —
