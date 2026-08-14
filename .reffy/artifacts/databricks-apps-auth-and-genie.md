@@ -50,11 +50,38 @@ principal. So:
 
 These each cost real time because the failure is silent or misleading.
 
-**1. `user_api_scopes` is app *config*, not code.** `databricks apps deploy`
-uploads and restarts while leaving `user_api_scopes: None`. Run
-`databricks bundle deploy -t <target>` for config, then `databricks apps deploy`
-for code — and verify by reading `databricks apps get <app> -o json` rather than
-trusting deploy output.
+**1. `databricks apps deploy` does not upload your local code.** This is the
+costliest trap of the three, because it fails completely silently: the command
+creates a deployment from **whatever is already in the workspace** and restarts,
+then reports `SUCCEEDED`. Edit a file, run `apps deploy`, watch it succeed, and
+the app carries on serving the previous version.
+
+The division of labour is:
+
+| Command | What it actually does |
+|---|---|
+| `databricks bundle deploy -t <target>` | uploads local files to the workspace **and** applies app config (`user_api_scopes`, resources) |
+| `databricks apps deploy <app> -t <target>` | creates a deployment from the already-uploaded files and restarts |
+
+So it is **both, in that order, every time** — `bundle deploy` then
+`apps deploy`. `apps deploy` alone is the restart step, not a deploy.
+
+Two ways this bites: a change that is *invisible* (the `.obo.sql` rename ships
+no UI, so nothing looks wrong), and a change reported as verified because the
+deployment succeeded and the app was `RUNNING` — neither of which says anything
+about *which* code is running. The `user_api_scopes: None` symptom is the same
+root cause seen from the config side.
+
+Verify the artifacts, not the exit code:
+
+```bash
+databricks workspace list  <bundle-files-path>/config/queries
+databricks workspace export <bundle-files-path>/client/src/App.tsx | grep <new-string>
+databricks apps get <app> -o json      # resources, user_api_scopes
+```
+
+where `<bundle-files-path>` is the `source_code_path` printed by the deploy
+(`/Workspace/Users/<sp-id>/.bundle/<project>/<target>/files`).
 
 **2. Changing scopes does not upgrade existing sessions.** Every open browser
 session keeps a token minted without the new scope, so OBO calls keep failing
