@@ -190,6 +190,13 @@ Two known data quirks, deliberately not hidden:
   verify with `databricks apps get ... -o json`. Changing scopes also means
   existing browser sessions hold a token minted without them: users must
   re-authenticate before the new scope appears.
+- **To force a fresh app sign-in** (needed after any `user_api_scopes` change,
+  since existing sessions hold a token minted without the new scope), send the
+  user to **`<app-url>/.auth/sign_out`**. It is not linked in the UI. Only that
+  exact path works — `/.auth/logout`, `/.auth/sign-out` and `/logout` are
+  unhandled and merely bounce to the login screen without clearing the session,
+  which looks like "I can't sign out". The tell when probing: the real route
+  redirects to the app root, the fakes redirect to the OIDC `authorize` URL.
 - `databricks apps deploy` **needs the app name when the shell's cwd is not the
   project** (background commands here sometimes reset cwd), otherwise it prints
   only its usage text and silently does nothing. Prefer
