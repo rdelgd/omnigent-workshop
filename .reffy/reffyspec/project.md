@@ -99,6 +99,17 @@ browsers are installed — this is a workshop project where the live URL is the
 gate. Don't add `databricks apps validate` or a browser test to the loop unless
 someone asks for tests.
 
+### Documentation
+
+Anything worth preserving goes into a **Reffy artifact** under
+`.reffy/artifacts/` — create a new kebab-case markdown file or add to an
+existing one, then `reffy reindex && reffy validate`. This is the user's
+standing preference: durable knowledge belongs in the indexed artifact layer,
+not scattered across ad-hoc markdown files.
+
+`README.md` stays as it is — a short orientation page for someone opening the
+repo (what it is, the live URL, how to run it). It is not where findings go.
+
 ### Git Workflow
 
 Single `main` branch, no PRs, commit early and often — each commit also syncs the
