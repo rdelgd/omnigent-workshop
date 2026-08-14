@@ -1,0 +1,18 @@
+bundle:
+  name: skillshelf
+
+resources:
+  apps:
+    app:
+      name: "skillshelf"
+      description: "A Databricks App powered by AppKit"
+      source_code_path: ./
+      # Uncomment to enable on behalf of user API scopes. Available scopes: sql, dashboards.genie, files.files, serving.serving-endpoints
+      # user_api_scopes:
+      #   - sql
+
+targets:
+  default:
+    default: true
+    workspace:
+      host: https://apj-aws-lab-02.cloud.databricks.com
