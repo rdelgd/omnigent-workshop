@@ -42,10 +42,21 @@ No Lakebase and no database: the app is read-only and saves nothing.
 
 ### Code Style
 
-- The whole UI is one component file, `client/src/App.tsx`, with small local
-  presentational components (`Headline`, `HeadlineSkeleton`, `LaneCard`,
-  `Worklist`) below the default export. No router, no `pages/` directory — the
-  scaffold's was deleted.
+- Four client files, and the split is deliberate:
+  - `client/src/App.tsx` — the app shell (header, routing, keyboard, action
+    dispatch), the parc page, and the analyst. Small local presentational
+    components (`Headline`, `LaneCard`, `Worklist`, `AnswerList`) sit below the
+    default export.
+  - `client/src/types.ts` — the vocabulary both surfaces share (`Lane`,
+    `Marque`, `Route`, `GuideAction`). It exists to break the cycle between the
+    page and the guide; it imports nothing from either.
+  - `client/src/guide.tsx` — `GUIDE`, the registry that **is** the app's
+    self-documentation. Pure data plus prose.
+  - `client/src/DocsPage.tsx` / `client/src/CommandPalette.tsx` — the two
+    renderings of `GUIDE`.
+- Still no router and no `pages/` directory — the scaffold's was deleted. The
+  view comes from the URL hash (`#docs`, `#docs/glossary`), read by `readRoute()`
+  in `App.tsx`, with `hashchange`/`popstate` listeners so back and forward work.
 - Tailwind utility classes inline; multi-condition class lists are assembled
   with an array + `.join(' ')` rather than a helper library.
 - Theme tokens only — `text-destructive`, `bg-primary`, `text-muted-foreground`,
@@ -84,6 +95,15 @@ No Lakebase and no database: the app is read-only and saves nothing.
   against a new query** or the key won't typecheck.
 - Aggregation happens in SQL, never in the client. Worklists carry
   `LIMIT 200` because `DataTable` pages client-side.
+- **The app documents itself from one registry.** `GUIDE` in `client/src/guide.tsx`
+  is the single source of truth for what the app can do: the docs page renders it
+  as prose, the ⌘K palette renders the same entries as runnable commands. A new
+  capability gets a `GuideEntry` and appears in both, or it appears in neither —
+  which is the only way a self-documenting page stays honest. Actions are **data**
+  (`GuideAction`, a discriminated union), never callbacks, so the registry stays a
+  pure description and `App.runAction` keeps sole ownership of the state each one
+  touches. Adding an action kind means extending that union and the `switch`;
+  `ENTRY_ICONS` is keyed by `GuideAction['kind']` so a missing icon is a type error.
 - Loading / empty / error are all handled explicitly at the top of the page —
   `Skeleton` while loading, a destructive `Alert` on error, `Empty` when the
   filter matches no vehicles.
