@@ -61,6 +61,19 @@ No Lakebase and no database: the app is read-only and saves nothing.
 - **One SQL file per question** in `config/queries/`; the filename *is* the
   `queryKey`. Currently: `parc_summary`, `recall_worklist`, `service_worklist`,
   `battery_worklist`, `recalls_by_model`.
+- **Every query runs on behalf of the signed-in user.** AppKit decides this from
+  the filename, not the call site: `<key>.sql` executes as the app's service
+  principal with a shared cache, `<key>.obo.sql` executes as the user with a
+  per-user cache. All five files here are `.obo.sql` **deliberately** — this app
+  is kept as a reference implementation of per-user auth, so Unity Catalog row
+  filters and column masks apply per person rather than being re-implemented in
+  app code. The `.obo` segment is stripped from the `queryKey`, so
+  `recall_worklist.obo.sql` is still `useAnalyticsQuery('recall_worklist', …)`
+  and renaming needs no UI change — only `npm run typegen`.
+- Consequence of the above: **every user needs `SELECT` on
+  `servco_02.parc_watch.vehicle360`** (plus `USE CATALOG`/`USE SCHEMA`) in their
+  own right. A user without it sees the error state, not an empty list. The app
+  SP's own grants no longer cover the worklists — only Genie's space binding.
 - Every query declares `-- @param make STRING` and applies
   `WHERE (:make = 'All' OR make = :make)`, so one filter drives all five.
 - Params are built once with `useMemo` (`{ make: sql.string(marque) }`) and
