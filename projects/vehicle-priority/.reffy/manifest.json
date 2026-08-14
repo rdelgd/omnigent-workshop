@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-08-13T22:01:05.842Z",
-  "updated_at": "2026-08-14T02:04:46.424Z",
+  "updated_at": "2026-08-14T02:25:58.662Z",
   "project_id": "vehicle-priority",
   "workspace_ids": [
     "vehicle-priority"
@@ -50,6 +50,17 @@
       "tags": [],
       "created_at": "2026-08-14T02:04:46.424Z",
       "updated_at": "2026-08-14T02:04:46.424Z"
+    },
+    {
+      "id": "41cf2747-2d28-4e23-a37a-e4fe45940a7d",
+      "name": "how parc watch was built",
+      "filename": "how-parc-watch-was-built.md",
+      "kind": "note",
+      "mime_type": "text/markdown",
+      "size_bytes": 7822,
+      "tags": [],
+      "created_at": "2026-08-14T02:25:58.662Z",
+      "updated_at": "2026-08-14T02:25:58.662Z"
     }
   ]
 }
