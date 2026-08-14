@@ -25,7 +25,8 @@ resources:
             permission: CAN_USE
         - name: genie-space
           genie_space:
-            id: ${var.genie_space_id}
+            name: "Parc Watch - ask about the parc"
+            space_id: ${var.genie_space_id}
             permission: CAN_RUN
 
 targets:
