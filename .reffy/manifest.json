@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-08-13T22:01:05.842Z",
-  "updated_at": "2026-08-14T01:07:13.473Z",
+  "updated_at": "2026-08-14T01:21:18.372Z",
   "project_id": "vehicle-priority",
   "workspace_ids": [
     "vehicle-priority"
@@ -13,10 +13,10 @@
       "filename": "databricks-apps-auth-and-genie.md",
       "kind": "note",
       "mime_type": "text/markdown",
-      "size_bytes": 6226,
+      "size_bytes": 7503,
       "tags": [],
       "created_at": "2026-08-14T00:54:54.021Z",
-      "updated_at": "2026-08-14T00:54:54.021Z"
+      "updated_at": "2026-08-14T01:20:47.741Z"
     },
     {
       "id": "8f3c94ee-6873-4cd3-a2d4-bc33458940ea",
