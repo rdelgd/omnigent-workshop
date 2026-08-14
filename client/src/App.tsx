@@ -5,6 +5,7 @@ import {
   AlertDescription,
   AlertTitle,
   BarChart,
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -16,6 +17,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  GenieChatInput,
+  GenieChatMessageList,
   Skeleton,
   Tabs,
   TabsContent,
@@ -24,12 +27,15 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   useAnalyticsQuery,
+  useGenieChat,
 } from '@databricks/appkit-ui/react';
 import {
   AlertTriangle,
   BatteryWarning,
   CarFront,
+  RotateCcw,
   ShieldAlert,
+  Sparkles,
   Wrench,
 } from 'lucide-react';
 
@@ -249,6 +255,8 @@ export default function App() {
                 </TabsContent>
               </Tabs>
             </section>
+
+            <AskTheParc />
           </>
         )}
 
@@ -258,6 +266,111 @@ export default function App() {
         </footer>
       </main>
     </div>
+  );
+}
+
+const STARTER_QUESTIONS = [
+  'Which models have the most vehicles with open recalls?',
+  'How many leased vehicles have two or more open recalls?',
+  'What is the average battery health by model year?',
+  'Which vehicles have never been serviced at all?',
+];
+
+function AskTheParc() {
+  const { messages, status, error, sendMessage, reset } = useGenieChat({ alias: 'parc' });
+
+  const busy = status === 'streaming' || status === 'loading-history';
+  const started = messages.length > 0;
+
+  return (
+    <section aria-labelledby="ask-heading" className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2
+            id="ask-heading"
+            className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight"
+          >
+            <Sparkles className="size-5 text-primary" aria-hidden="true" />
+            Ask about the parc
+          </h2>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
+            For the questions the lists above don’t answer. Ask in plain English and you’ll get a
+            number or a table back, with the working shown.
+          </p>
+        </div>
+
+        {started && (
+          <Button variant="outline" size="sm" onClick={reset} disabled={busy}>
+            <RotateCcw className="size-4" aria-hidden="true" />
+            Start again
+          </Button>
+        )}
+      </div>
+
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          {started ? (
+            <GenieChatMessageList
+              messages={messages}
+              status={status}
+              className="h-[30rem] px-6 py-5"
+            />
+          ) : (
+            <div className="px-6 py-10 sm:px-10 sm:py-12">
+              <p className="text-base font-medium">Not sure where to start?</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Tap one of these, or type your own question below.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {STARTER_QUESTIONS.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    onClick={() => sendMessage(question)}
+                    disabled={busy}
+                    className={[
+                      'rounded-full border border-border bg-background px-4 py-2 text-sm',
+                      'leading-snug text-left transition-colors hover:border-primary/50',
+                      'hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2',
+                      'focus-visible:ring-ring focus-visible:ring-offset-2',
+                      'focus-visible:ring-offset-background disabled:opacity-50',
+                      'motion-reduce:transition-none',
+                    ].join(' ')}
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="px-6 pb-5">
+              <Alert variant="destructive">
+                <AlertTriangle className="size-4" aria-hidden="true" />
+                <AlertTitle>That question didn’t come back</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            </div>
+          )}
+
+          <div className="border-t border-border bg-muted/30 px-4 py-3">
+            <GenieChatInput
+              onSend={sendMessage}
+              disabled={busy}
+              placeholder="e.g. how many Lexus need contacting in the next month?"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Answers are generated from the same vehicle records as the lists above. Battery figures
+        cover plug-in and electric vehicles only — those are the ones with a health reading.
+        Check the query behind an answer before acting on it.
+      </p>
+    </section>
   );
 }
 
