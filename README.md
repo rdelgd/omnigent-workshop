@@ -22,6 +22,8 @@ repository is the surviving copy.
 reusable part of this repository — write-ups of things that cost real time to
 work out, most of them undocumented:
 
+- **how the app was actually built** — the session record: what order things
+  happened in, the three consecutive auth failures, and what I'd do differently
 - creating and safely editing a Genie space from the CLI
 - how per-user (on-behalf-of) auth actually resolves in a Databricks App, and
   which grants each identity needs
@@ -44,8 +46,9 @@ Use plain `git log`, or `git log --follow <file>`, to see a file's real history.
 
 - **Credentials.** Tokens, the Databricks CLI config, and the SSH key used to
   push this were all left out, and `.gitignore` keeps them out.
-- **Session transcripts.** This repository is public, so the working
-  conversations were excluded.
+- **Raw session transcripts.** The working sessions are recorded instead as
+  [`how-parc-watch-was-built.md`](projects/vehicle-priority/.reffy/artifacts/how-parc-watch-was-built.md)
+  — the same history, curated and readable, rather than megabytes of JSON log.
 - **Caches and `node_modules`** — about 1 GB of it. Run `npm install` in a
   project to restore.
 
