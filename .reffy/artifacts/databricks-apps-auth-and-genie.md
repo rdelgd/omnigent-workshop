@@ -146,6 +146,48 @@ With the semantics loaded, Genie generated `WHERE battery_soh_pct IS NOT NULL`
 and stated that the answer covers only plug-in and electric vehicles. That
 check is the acceptance test for a space's instructions.
 
+### Editing a space after creation — read before you write
+
+`update-space` is a **whole-document replacement**, not a patch. Send it an
+`instructions` block and every data source, description and other section you did
+not include is gone. There is no undo and no version history.
+
+The safe loop, and the flag that makes it possible:
+
+```bash
+databricks genie get-space <id> --include-serialized-space -o json > live.json
+# rebuild the payload from live.json — keep every section you are not changing
+databricks genie update-space <id> --json @update.json
+```
+
+`--include-serialized-space` is easy to miss: without it `get-space` returns
+title and description only, so it looks as though the instructions cannot be read
+back and must be rewritten from memory. They can.
+
+Two more things worth knowing:
+
+- **`etag` is a concurrency guard.** `update-space` takes the etag from the
+  `get-space` response and fails if the space changed in between. Round-trip
+  every time rather than caching one.
+- **Keep the payload in the repo.** The space is real infrastructure defined
+  nowhere in version control; the only copy of a hand-built instruction set is
+  the one in the space itself, and the command that overwrites it is the same
+  command you use to edit it.
+- **Assert the recovery.** Before writing, count the sections you pulled and
+  compare against what you are about to send. A silent section drop reads as
+  Genie "getting worse at answering" days later, with nothing to point at.
+
+### `content` array items are concatenated verbatim
+
+`text_instructions[0].content` is an array of strings, and Genie joins them with
+**no separator at all** — not a newline, not a space. Twelve tidy sections come
+back as one run-on wall (`…open_recall_count.NEEDS ATTENTION:`), which reads
+badly to the model as well as to you.
+
+Put the separator in yourself: join sections with `"\n\n"` and treat the array as
+a transport detail rather than as formatting. The round-tripped `get-space` shows
+what actually landed, so verify there rather than assuming.
+
 ## Identity note specific to this workshop
 
 The attendee's `me` token carries no `genie` OAuth scope, so
