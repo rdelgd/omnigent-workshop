@@ -32,6 +32,14 @@ work out, most of them undocumented:
 context document: stack, conventions, data semantics, and every constraint the
 build ran into.
 
+## A note on the history
+
+Each project was its own git repository in the workshop. They were grafted in
+with `git subtree`, so **every original commit is present** — `git log` shows all
+of them. One quirk: because those commits were authored with paths at their own
+repository root, `git log -- projects/vehicle-priority` won't traverse into them.
+Use plain `git log`, or `git log --follow <file>`, to see a file's real history.
+
 ## Not in here
 
 - **Credentials.** Tokens, the Databricks CLI config, and the SSH key used to
