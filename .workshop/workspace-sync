@@ -1,0 +1,3 @@
+at=1786673252
+exit=1
+detail=DEFAULTHost:      https://apj-aws-lab-02.cloud.databricks.comAuth type: Personal Access Token (pat)Next steps:  - Verify you have the required permissions for this operation  - Check your identity: databricks auth describe --profile DEFAULT

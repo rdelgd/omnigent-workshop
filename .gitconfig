@@ -1,0 +1,7 @@
+[user]
+	email = labuser+2@awsbricks.com
+	name = Labuser+2
+[core]
+	hooksPath = /app/python/source_code/data/users/labuser-2-74e70238/.githooks
+[init]
+	defaultBranch = main

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Auto-sync committed work to the attendee's Databricks Workspace home, where
+# they can open it in the workspace UI, use it from a notebook or job, and still
+# reach it once this app is gone. The container's own copy lives on DATA_ROOT
+# and is not the thing at risk here.
+#
+# It does not outlive the workshop either way: teardown deletes the workspace
+# too, so keeping the work means pushing it to a remote the attendee owns.
+# Only syncs repos inside ~/projects/.
+SYNC_LOG="$HOME/.sync.log"
+STATUS="/app/python/source_code/data/users/labuser-2-74e70238/.workshop/workspace-sync"
+
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
+[ -z "$REPO_ROOT" ] && exit 0
+case "$REPO_ROOT" in
+  "$HOME/projects"/*) ;;
+  *) exit 0 ;;
+esac
+
+DEST="/Workspace/Users/labuser+2@awsbricks.com/projects/$(basename "$REPO_ROOT")"
+echo "[post-commit] $(date +%H:%M:%S) syncing $REPO_ROOT -> $DEST" >> "$SYNC_LOG"
+mkdir -p "$(dirname "$STATUS")" 2>/dev/null
+
+# Still backgrounded -- a commit must never block on the network -- but the
+# outcome is now recorded. This hook is the only route an attendee's work has
+# out of the container, and for a long time it could fail on every single
+# commit while reporting that to nobody.
+#
+# databricks sync respects .gitignore and never uploads .git. Strip app SP
+# creds so the CLI authenticates from ~/.databrickscfg.
+(
+  env -u DATABRICKS_CLIENT_ID -u DATABRICKS_CLIENT_SECRET -u DATABRICKS_HOST -u DATABRICKS_TOKEN \
+    nohup databricks sync "$REPO_ROOT" "$DEST" --watch=false >> "$SYNC_LOG" 2>&1
+  code=$?
+  detail=""
+  if [ "$code" -ne 0 ]; then
+    # Control characters go first so the record stays one line per field
+    # whatever the CLI printed, and the reader never has to unescape anything.
+    detail="$(tail -n 20 "$SYNC_LOG" | grep -v '^\[post-commit\]' \
+      | tr -d '\000-\037' | tail -c 240)"
+  fi
+  {
+    printf 'at=%s\n' "$(date +%s)"
+    printf 'exit=%s\n' "$code"
+    printf 'detail=%s\n' "$detail"
+  } > "$STATUS.tmp" 2>/dev/null && mv -f "$STATUS.tmp" "$STATUS" 2>/dev/null
+) > /dev/null 2>&1 & disown

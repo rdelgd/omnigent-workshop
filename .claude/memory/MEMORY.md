@@ -1,0 +1,4 @@
+- [Force a Databricks App re-sign-in](databricks-apps-force-resignin.md) — only `/.auth/sign_out` clears the session; look-alike paths silently don't.
+- [AppKit Genie runs as the user](appkit-genie-runs-as-user.md) — always on-behalf-of, so it needs `user_api_scopes` and a `bundle deploy` to apply them.
+- [Creating a Genie space from the CLI](genie-create-space-payload.md) — the undocumented `serialized_space` shape and its silent-failure traps.
+- [Preserve documentation as Reffy artifacts](preserve-docs-as-reffy-artifacts.md) — findings go in `.reffy/artifacts/` + reindex, not ad-hoc markdown.

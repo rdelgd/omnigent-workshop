@@ -1,0 +1,42 @@
+# Credentials — never commit these. They were deliberately left out of the
+# original export and this file is what keeps a later `git add -A` from
+# quietly putting them back.
+.databrickscfg
+.databricks/
+.omnigent/
+.config/workshop/
+.ssh/
+.bash_history
+*.pem
+*_rsa
+*_ed25519
+auth_tokens.json
+token-cache.json
+gateway-token
+
+# Session transcripts. Left out because this repository is public; they are the
+# full text of the working sessions.
+.claude/projects/**/*.jsonl
+.claude/history.jsonl
+.claude/sessions/
+.claude/session-env/
+.claude/shell-snapshots/
+.claude/file-history/
+.claude/backups/
+.claude/cache/
+.claude.json
+
+# Caches and build output — ~1 GB of it, none of it worth keeping.
+.cache/
+.npm/
+.local/
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.log
+.DS_Store
+
+# Cached clone of the public Claude plugins marketplace — not our content.
+.claude/plugins/marketplaces/

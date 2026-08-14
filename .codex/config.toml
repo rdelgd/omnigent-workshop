@@ -1,0 +1,17 @@
+# Databricks Model Serving configuration (generated — do not edit)
+model = "databricks-gpt-5-6-terra"
+model_provider = "databricks"
+web_search = "disabled"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[model_providers.databricks]
+name = "Databricks Model Serving"
+base_url = "https://apj-aws-lab-02.cloud.databricks.com/ai-gateway/codex/v1"
+wire_api = "responses"
+
+[model_providers.databricks.auth]
+command = "cat"
+args = ["/app/python/source_code/data/users/labuser-2-74e70238/.config/workshop/gateway-token"]
+timeout_ms = 5000
+refresh_interval_ms = 240000

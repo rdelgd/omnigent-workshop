@@ -1,0 +1,10 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "/app/python/source_code/data/users/labuser-2-74e70238/.claude/plugins/marketplaces/claude-plugins-official",
+    "lastUpdated": "2026-08-13T00:26:15.581Z"
+  }
+}

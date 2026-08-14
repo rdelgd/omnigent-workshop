@@ -1,0 +1,18 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://apj-aws-lab-02.cloud.databricks.com/ai-gateway/anthropic",
+    "ANTHROPIC_MODEL": "databricks-claude-opus-5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "databricks-claude-opus-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "databricks-claude-sonnet-5",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "databricks-claude-haiku-4-5",
+    "ANTHROPIC_CUSTOM_HEADERS": "x-databricks-use-coding-agent-mode: true",
+    "CLAUDE_CODE_USE_GATEWAY": "1",
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "240000"
+  },
+  "apiKeyHelper": "cat /app/python/source_code/data/users/labuser-2-74e70238/.config/workshop/gateway-token",
+  "permissions": {
+    "defaultMode": "bypassPermissions"
+  },
+  "skipDangerousModePermissionPrompt": true
+}
