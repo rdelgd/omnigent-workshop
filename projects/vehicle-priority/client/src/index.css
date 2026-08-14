@@ -1,0 +1,143 @@
+@import "@databricks/appkit-ui/styles.css";
+
+/* ---------------------------------------------------------------------------
+   Parc Watch — a service-network attention console.
+   Petrol blue carries "the thing to act on"; red and amber stay reserved for
+   severity so the accent never becomes decoration.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --radius: 0.75rem;
+
+  --background: oklch(0.982 0.004 240);
+  --foreground: oklch(0.19 0.02 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.02 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.19 0.02 250);
+
+  --primary: oklch(0.48 0.11 232);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.008 240);
+  --secondary-foreground: oklch(0.28 0.025 250);
+  --muted: oklch(0.958 0.006 240);
+  --muted-foreground: oklch(0.48 0.015 250);
+  --accent: oklch(0.945 0.014 232);
+  --accent-foreground: oklch(0.32 0.05 232);
+
+  --destructive: oklch(0.545 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.56 0.12 165);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.62 0.14 62);
+  --warning-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0.9 0.007 245);
+  --input: oklch(0.9 0.007 245);
+  --ring: oklch(0.48 0.11 232);
+
+  /* Deep surface used only by the headline panel — one focal point per page. */
+  --deep: oklch(0.24 0.035 248);
+  --deep-2: oklch(0.31 0.055 235);
+  --deep-foreground: oklch(0.98 0.005 240);
+  --deep-muted: oklch(0.78 0.02 240);
+  --deep-border: oklch(0.4 0.04 240);
+
+  --chart-1: oklch(0.48 0.11 232);
+  --chart-2: oklch(0.545 0.2 25);
+  --chart-3: oklch(0.62 0.14 62);
+  --chart-4: oklch(0.56 0.12 165);
+  --chart-5: oklch(0.62 0.09 285);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.17 0.018 250);
+    --foreground: oklch(0.97 0.005 240);
+    --card: oklch(0.215 0.022 250);
+    --card-foreground: oklch(0.97 0.005 240);
+    --popover: oklch(0.215 0.022 250);
+    --popover-foreground: oklch(0.97 0.005 240);
+
+    --primary: oklch(0.74 0.11 224);
+    --primary-foreground: oklch(0.17 0.03 250);
+    --secondary: oklch(0.27 0.022 250);
+    --secondary-foreground: oklch(0.97 0.005 240);
+    --muted: oklch(0.27 0.022 250);
+    --muted-foreground: oklch(0.74 0.015 245);
+    --accent: oklch(0.3 0.035 235);
+    --accent-foreground: oklch(0.95 0.01 235);
+
+    --destructive: oklch(0.68 0.17 25);
+    --destructive-foreground: oklch(0.16 0.02 250);
+    --success: oklch(0.72 0.13 165);
+    --success-foreground: oklch(0.16 0.02 250);
+    --warning: oklch(0.78 0.13 65);
+    --warning-foreground: oklch(0.16 0.02 250);
+
+    --border: oklch(0.32 0.02 248);
+    --input: oklch(0.32 0.02 248);
+    --ring: oklch(0.74 0.11 224);
+
+    --deep: oklch(0.225 0.03 250);
+    --deep-2: oklch(0.3 0.055 235);
+    --deep-foreground: oklch(0.98 0.005 240);
+    --deep-muted: oklch(0.78 0.02 240);
+    --deep-border: oklch(0.38 0.035 240);
+
+    --chart-1: oklch(0.74 0.11 224);
+    --chart-2: oklch(0.68 0.17 25);
+    --chart-3: oklch(0.78 0.13 65);
+    --chart-4: oklch(0.72 0.13 165);
+    --chart-5: oklch(0.72 0.09 290);
+  }
+}
+
+/* The headline panel — the one deliberately heavy surface on the page. */
+.deep-panel {
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--deep-2) 0%, transparent 55%),
+    linear-gradient(160deg, var(--deep) 0%, var(--deep) 100%);
+  color: var(--deep-foreground);
+  border: 1px solid var(--deep-border);
+}
+
+.deep-muted {
+  color: var(--deep-muted);
+}
+
+.deep-divider {
+  border-color: var(--deep-border);
+}
+
+/* An inset control sitting on a deep panel — the guide's search affordance. */
+.deep-inset {
+  background: color-mix(in oklab, var(--deep-foreground) 7%, transparent);
+  border-color: var(--deep-border);
+}
+
+.deep-inset:hover {
+  background: color-mix(in oklab, var(--deep-foreground) 14%, transparent);
+}
+
+/* Numbers arrive rather than blink in. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise-in {
+  animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-in {
+    animation: none;
+  }
+}

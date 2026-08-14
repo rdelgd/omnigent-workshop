@@ -1,0 +1,45 @@
+bundle:
+  name: vehicle-priority
+
+variables:
+  sql_warehouse_id:
+    description: SQL Warehouse ID
+  genie_space_id:
+    description: Genie space ID for natural-language questions about the parc
+
+resources:
+  apps:
+    app:
+      name: "vehicle-priority"
+      description: "A Databricks App powered by AppKit"
+      source_code_path: ./
+      # The Genie plugin's routes always run as the signed-in user (AppKit calls
+      # asUser(req) on them), so the forwarded user token must carry the Genie
+      # scope — without this, every question fails with
+      # "Provided OAuth token does not have required scopes: genie".
+      user_api_scopes:
+        - dashboards.genie
+        - sql
+
+      # The resources which this app has access to.
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.sql_warehouse_id}
+            permission: CAN_USE
+        - name: genie-space
+          genie_space:
+            name: "Parc Watch - ask about the parc"
+            space_id: ${var.genie_space_id}
+            permission: CAN_RUN
+
+targets:
+  default:
+    default: true
+    workspace:
+      host: https://apj-aws-lab-02.cloud.databricks.com
+      profile: DEFAULT
+
+    variables:
+      sql_warehouse_id: 33fd07159711dafd
+      genie_space_id: 01f1977486181572aee0093121896869
