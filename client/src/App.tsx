@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { sql } from '@databricks/appkit-ui/js';
 import {
   Alert,
@@ -18,20 +18,34 @@ import {
   EmptyMedia,
   EmptyTitle,
   GenieChatInput,
-  GenieChatMessageList,
+  GenieChatMessage,
   Popover,
   PopoverContent,
   PopoverTrigger,
+  ScrollArea,
   Separator,
   Skeleton,
+  Spinner,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
   ToggleGroup,
   ToggleGroupItem,
+  transformGenieData,
   useAnalyticsQuery,
   useGenieChat,
+} from '@databricks/appkit-ui/react';
+import type {
+  GenieChatStatus,
+  GenieMessageItem,
+  GenieStatementResponse,
 } from '@databricks/appkit-ui/react';
 import {
   AlertTriangle,
@@ -538,11 +552,7 @@ function ParcChat({
               <Skeleton className="h-32 w-full" />
             </div>
           ) : started ? (
-            <GenieChatMessageList
-              messages={messages}
-              status={status}
-              className="h-[30rem] px-6 py-5"
-            />
+            <AnswerList messages={messages} status={status} className="h-[30rem] px-6 py-5" />
           ) : (
             <div className="px-6 py-10 sm:px-10 sm:py-12">
               <p className="text-base font-medium">Not sure where to start?</p>
@@ -599,6 +609,129 @@ function ParcChat({
         Check the query behind an answer before acting on it.
       </p>
     </section>
+  );
+}
+
+/**
+ * Answers are prose + SQL + a table, and nothing else.
+ *
+ * AppKit's `GenieChatMessageList` renders `GenieQueryVisualization` for any
+ * result it can infer a chart from, and defaults to the Chart tab — there is no
+ * prop to turn that off. Genie itself never returns a chart; the inference is
+ * entirely client-side. So this renders the list instead, reusing AppKit's
+ * message bubble (markdown answer + collapsible SQL) with `queryResults`
+ * emptied so no chart can be built, then draws the table itself.
+ */
+const EMPTY_QUERY_RESULTS = new Map<string, GenieStatementResponse>();
+const ANSWER_ROW_LIMIT = 50;
+
+/**
+ * AppKit declares `TERMINAL_STATUSES` in its types but never re-exports the
+ * value from the bundled entrypoint, so importing it typechecks and then fails
+ * the build. Two strings, copied from `dist/react/genie/types.js`.
+ */
+const TERMINAL_STATUSES = new Set(['COMPLETED', 'FAILED']);
+
+function AnswerList({
+  messages,
+  status,
+  className,
+}: {
+  messages: GenieMessageItem[];
+  status: GenieChatStatus;
+  className?: string;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const viewport = scrollRef.current?.querySelector('[data-slot="scroll-area-viewport"]');
+    if (viewport) viewport.scrollTop = viewport.scrollHeight;
+  }, [messages.length, status]);
+
+  // Same filter AppKit applies: hide assistant placeholders that have no content
+  // and haven't reached a terminal status yet.
+  const visible = messages.filter(
+    (message) =>
+      message.role !== 'assistant' ||
+      message.content ||
+      (message.id !== '' && TERMINAL_STATUSES.has(message.status)),
+  );
+
+  const last = messages[messages.length - 1];
+  const working =
+    status === 'streaming' &&
+    last?.role === 'assistant' &&
+    !last.content &&
+    !TERMINAL_STATUSES.has(last.status);
+
+  return (
+    <ScrollArea
+      ref={scrollRef}
+      className={['[&_[data-slot=scroll-area-viewport]>div]:!block', className ?? ''].join(' ')}
+    >
+      <div className="flex min-w-0 flex-col gap-4">
+        {visible.map((message) => (
+          <div key={message.id} className="flex flex-col gap-2">
+            <GenieChatMessage message={{ ...message, queryResults: EMPTY_QUERY_RESULTS }} />
+            {[...message.queryResults.entries()].map(([id, result]) => (
+              <ResultTable key={id} result={result} />
+            ))}
+          </div>
+        ))}
+
+        {working && (
+          <p className="flex items-center gap-2 px-11 text-sm text-muted-foreground">
+            <Spinner className="size-3" />
+            Working on it…
+          </p>
+        )}
+      </div>
+    </ScrollArea>
+  );
+}
+
+function ResultTable({ result }: { result: GenieStatementResponse }) {
+  const data = useMemo(() => transformGenieData(result), [result]);
+  if (!data || data.rows.length === 0) return null;
+
+  const truncated = data.rows.length > ANSWER_ROW_LIMIT;
+  const rows = truncated ? data.rows.slice(0, ANSWER_ROW_LIMIT) : data.rows;
+  const alignRight = (column: (typeof data.columns)[number]) =>
+    column.category === 'numeric' ? 'text-right tabular-nums' : '';
+
+  return (
+    <Card className="ml-11 overflow-hidden p-0">
+      <div className="max-h-[19rem] overflow-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {data.columns.map((column) => (
+                <TableHead key={column.name} className={alignRight(column)}>
+                  {column.name}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row, index) => (
+              <TableRow key={index}>
+                {data.columns.map((column) => (
+                  <TableCell key={column.name} className={alignRight(column)}>
+                    {row[column.name] != null ? String(row[column.name]) : '—'}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {truncated && (
+        <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+          Showing the first {ANSWER_ROW_LIMIT} of {num.format(data.rows.length)} rows.
+        </p>
+      )}
+    </Card>
   );
 }
 
