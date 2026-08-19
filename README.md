@@ -11,11 +11,12 @@ repository is the surviving copy.
 | Path | What it is |
 |------|-----------|
 | `projects/vehicle-priority` | **Parc Watch** — a Databricks App over a 250,000-vehicle fleet: which owners to contact first, plus a Genie-backed analyst and a self-documenting guide page. Full commit history preserved. |
-| `projects/skillshelf` | A second workshop project. |
-| `.claude/skills` | The Databricks agent skills library used during the build. |
-| `.claude/memory` | Notes kept across sessions — undocumented API shapes and traps worth remembering. |
-| `.claude/CLAUDE.md` | The agent instructions that governed the session. |
-| `.codex`, `.githooks`, `.workshop` | Workshop tooling: the commit hook that synced work to the Databricks Workspace, and related config. |
+| `projects/skillshelf` | **SkillShelf** — a Databricks App (React + Express + AppKit) for creating, sharing, and browsing reusable per-project skill folders across a workspace. |
+| `SkillShelf.md` | Product spec for the SkillShelf concept — what it does, core records, and value prop. |
+| `.claude/` | Claude agent config: `CLAUDE.md` (session instructions), `skills/` (Databricks skill library), `memory/` (cross-session notes on undocumented API traps), `plugins/` (marketplace metadata), `settings.json`. |
+| `.codex/` | OpenAI Codex agent config: `AGENTS.md` (instructions), `config.toml`, and `skills/` (30+ symlinked Databricks skill folders — the same library exposed to a different agent). |
+| `.githooks/` | A `post-commit` hook that synced each commit to the Databricks Workspace in real time. |
+| `.workshop/` | Workshop environment config: `workspace-sync` (sync target) and `persona` (agent persona settings). |
 
 **Start with `projects/vehicle-priority`.** Its
 [`.reffy/artifacts/`](projects/vehicle-priority/.reffy/artifacts) is the most
